@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sorting Algorithms — DAA</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:#0d1117;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+
+/* Tab bar */
+#tabs{flex-shrink:0;display:flex;background:#161b22;border-bottom:1px solid #30363d;}
+.tab{flex:1;padding:10px 6px;text-align:center;font-size:12px;font-weight:700;cursor:pointer;
+  color:#6e7681;border-bottom:2px solid transparent;transition:all .2s;user-select:none;}
+.tab.on{color:#e6edf3;border-bottom-color:#388bfd;}
+
+/* Header */
+#hdr{flex-shrink:0;background:#161b22;border-bottom:1px solid #30363d;padding:7px 14px;
+  display:flex;align-items:center;justify-content:space-between;}
+#hdr-title{font-size:13px;font-weight:700;letter-spacing:.02em;}
+#hdr-sub{font-size:10px;color:#6e7681;font-family:monospace;margin-top:1px;}
+#phase-badge{font-size:10px;font-weight:700;font-family:monospace;padding:3px 10px;
+  border-radius:12px;background:#1c2230;border:1px solid #30363d;color:#79c0ff;
+  transition:color .3s,border-color .3s;white-space:nowrap;}
+
+/* Canvas */
+#canvas-wrap{flex:1;min-height:0;position:relative;overflow:hidden;}
+#cv{display:block;position:absolute;top:0;left:0;}
+
+/* Explain */
+#explain{flex-shrink:0;background:#161b22;border-top:1px solid #30363d;
+  padding:8px 14px;font-size:12px;line-height:1.55;color:#c9d1d9;min-height:50px;}
+#explain strong{color:#f0a040;}
+.tag{display:inline-block;font-size:10px;font-weight:700;font-family:monospace;
+  padding:1px 7px;border-radius:4px;margin-right:4px;vertical-align:middle;}
+.tag.divide{background:rgba(88,166,255,.15);color:#79c0ff;border:1px solid #388bfd;}
+.tag.merge{background:rgba(63,185,80,.15);color:#7ee787;border:1px solid #3fb950;}
+.tag.base{background:rgba(210,153,34,.15);color:#e3b341;border:1px solid #d29922;}
+.tag.done{background:rgba(63,185,80,.2);color:#7ee787;border:1px solid #3fb950;}
+.tag.pivot{background:rgba(248,81,73,.2);color:#ff7b72;border:1px solid #f85149;}
+.tag.part{background:rgba(210,153,34,.15);color:#e3b341;border:1px solid #d29922;}
+.tag.swap{background:rgba(163,113,247,.2);color:#d2a8ff;border:1px solid #8957e5;}
+.tag.placed{background:rgba(63,185,80,.2);color:#7ee787;border:1px solid #3fb950;}
+
+/* Controls */
+#controls{flex-shrink:0;background:#161b22;border-top:1px solid #30363d;padding:8px 14px 10px;display:flex;flex-direction:column;gap:7px;}
+#prog-wrap{width:100%;height:6px;background:#21262d;border-radius:3px;position:relative;cursor:pointer;}
+#prog-fill{height:100%;border-radius:3px;background:#388bfd;transition:width .15s;}
+#prog-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;
+  border-radius:50%;background:#388bfd;border:2px solid #161b22;pointer-events:none;transition:left .15s;}
+#btn-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.btn{padding:7px 12px;border-radius:6px;border:1px solid #30363d;background:#21262d;
+  color:#c9d1d9;font-size:12px;font-weight:600;cursor:pointer;user-select:none;
+  white-space:nowrap;min-height:34px;display:flex;align-items:center;gap:4px;
+  transition:background .12s;}
+.btn:active{background:#2d333b;}
+.btn.primary{background:#388bfd;border-color:#388bfd;color:#fff;}
+.btn.primary:active{background:#58a6ff;}
+.btn:disabled{opacity:.35;pointer-events:none;}
+.step-txt{font-size:11px;color:#6e7681;font-family:monospace;margin-left:2px;}
+.speed-group{display:flex;gap:3px;margin-left:auto;}
+.spd{padding:5px 10px;border-radius:5px;font-size:11px;font-family:monospace;font-weight:600;
+  border:1px solid #30363d;background:#21262d;color:#6e7681;cursor:pointer;min-height:30px;
+  display:flex;align-items:center;}
+.spd.on{background:rgba(56,139,253,.2);border-color:#388bfd;color:#79c0ff;}
+#legend{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:1px;}
+.li{display:flex;align-items:center;gap:4px;font-size:10px;color:#6e7681;}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Tab switcher -->
+  <div id="tabs">
+    <div class="tab on" id="tab-ms" onclick="switchAlgo('merge')">🔀 Merge Sort</div>
+    <div class="tab"    id="tab-qs" onclick="switchAlgo('quick')">⚡ Quick Sort</div>
+  </div>
+
+  <!-- Header -->
+  <div id="hdr">
+    <div>
+      <div id="hdr-title">Merge Sort — Tree Animation</div>
+      <div id="hdr-sub">Array: [15, 5, 24, 8, 1, 3, 16, 10, 20]</div>
+    </div>
+    <div id="phase-badge">READY</div>
+  </div>
+
+  <!-- Canvas -->
+  <div id="canvas-wrap"><canvas id="cv"></canvas></div>
+
+  <!-- Explain -->
+  <div id="explain">Press <strong>Play</strong> to animate — divide top-down, merge bottom-up.</div>
+
+  <!-- Controls -->
+  <div id="controls">
+    <div id="prog-wrap">
+      <div id="prog-fill" style="width:0%"></div>
+      <div id="prog-thumb" style="left:0%"></div>
+    </div>
+    <div id="btn-row">
+      <button class="btn" id="prevBtn" onclick="prevStep()" disabled>&#9664;</button>
+      <button class="btn primary" id="playBtn" onclick="togglePlay()">&#9654; Play</button>
+      <button class="btn" id="nextBtn" onclick="nextStep()">&#9654;</button>
+      <button class="btn" onclick="resetAll()">&#8635;</button>
+      <span class="step-txt" id="stepTxt">0/0</span>
+      <div class="speed-group">
+        <div class="spd on" id="sp0" onclick="setSpd(0)">Slow</div>
+        <div class="spd"    id="sp1" onclick="setSpd(1)">Med</div>
+        <div class="spd"    id="sp2" onclick="setSpd(2)">Fast</div>
+      </div>
+    </div>
+    <div id="legend"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  SHARED CANVAS / CONTROLS
+// ════════════════════════════════════════════════════
+const SPEEDS=[1500,850,380];
+let spd=0, playing=false, timer=null;
+let algo='merge'; // 'merge' | 'quick'
+
+const CV=document.getElementById('cv');
+const CTX=CV.getContext('2d');
+const WRAP=document.getElementById('canvas-wrap');
+let CW=0,CH=0;
+
+function resize(){
+  CW=WRAP.clientWidth; CH=WRAP.clientHeight;
+  CV.width=CW*devicePixelRatio; CV.height=CH*devicePixelRatio;
+  CV.style.width=CW+'px'; CV.style.height=CH+'px';
+  CTX.setTransform(1,0,0,1,0,0);
+  CTX.scale(devicePixelRatio,devicePixelRatio);
+  draw();
+}
+window.addEventListener('resize',()=>{CTX.setTransform(1,0,0,1,0,0);resize();});
+
+function rr(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  CTX.beginPath();
+  CTX.moveTo(x+r,y);CTX.lineTo(x+w-r,y);
+  CTX.arcTo(x+w,y,x+w,y+r,r);CTX.lineTo(x+w,y+h-r);
+  CTX.arcTo(x+w,y+h,x+w-r,y+h,r);CTX.lineTo(x+r,y+h);
+  CTX.arcTo(x,y+h,x,y+h-r,r);CTX.lineTo(x,y+r);
+  CTX.arcTo(x,y,x+r,y,r);CTX.closePath();
+}
+
+// ════════════════════════════════════════════════════
+//  MERGE SORT ENGINE
+// ════════════════════════════════════════════════════
+const MS_ORIG=[15,5,24,8,1,3,16,10,20];
+const MS_NODES=[];
+function msBuildTree(arr,lo,hi,depth,pos){
+  const id=MS_NODES.length;
+  const nd={id,orig:arr.slice(lo,hi+1),lo,hi,depth,pos,children:[]};
+  MS_NODES.push(nd);
+  if(lo<hi){
+    const mid=Math.floor((lo+hi)/2);
+    nd.children.push(msBuildTree(arr,lo,mid,depth+1,pos*2));
+    nd.children.push(msBuildTree(arr,mid+1,hi,depth+1,pos*2+1));
+  }
+  return nd;
+}
+const MS_ROOT=msBuildTree(MS_ORIG,0,MS_ORIG.length-1,0,0);
+const MS_MAXD=Math.max(...MS_NODES.map(n=>n.depth));
+const MS_STEPS=[],MS_MSGS=[];
+function msGen(node){
+  const w=[...node.orig];
+  MS_STEPS.push({t:'activate',id:node.id,arr:[...w]});
+  MS_MSGS.push({tag:'divide',html:`<span class="tag divide">DIVIDE</span> Split <strong>[${w.join(', ')}]</strong> — mid=⌊(${node.lo}+${node.hi})/2⌋=<strong>${Math.floor((node.lo+node.hi)/2)}</strong>`});
+  if(!node.children.length){
+    MS_STEPS.push({t:'base',id:node.id});
+    MS_MSGS.push({tag:'base',html:`<span class="tag base">BASE CASE</span> <strong>[${w[0]}]</strong> — single element, already sorted. Return up ↑`});
+    return w;
+  }
+  const[L,R]=node.children;
+  const sL=msGen(L),sR=msGen(R);
+  MS_STEPS.push({t:'mstart',id:node.id,lid:L.id,rid:R.id,sL:[...sL],sR:[...sR]});
+  MS_MSGS.push({tag:'merge',html:`<span class="tag merge">MERGE</span> Combine <strong>[${sL.join(', ')}]</strong> + <strong>[${sR.join(', ')}]</strong> — compare front of each half`});
+  let i=0,j=0;const merged=[];
+  while(i<sL.length&&j<sR.length){
+    const a=sL[i],b=sR[j],pick=a<=b?a:b;
+    merged.push(pick);
+    MS_STEPS.push({t:'cmp',id:node.id,a,b,pick,partial:[...merged]});
+    MS_MSGS.push({tag:'merge',html:`<span class="tag merge">COMPARE</span> <strong>${a}</strong> vs <strong>${b}</strong> → pick <strong>${pick}</strong> (${a<=b?'left':'right'} smaller). Result: [${merged.join(', ')}]`});
+    if(a<=b)i++;else j++;
+  }
+  while(i<sL.length)merged.push(sL[i++]);
+  while(j<sR.length)merged.push(sR[j++]);
+  MS_STEPS.push({t:'merged',id:node.id,arr:[...merged]});
+  MS_MSGS.push({tag:'merge',html:`<span class="tag merge">MERGED ✓</span> Sub-array sorted: <strong>[${merged.join(', ')}]</strong> — passes up to parent`});
+  return merged;
+}
+msGen(MS_ROOT);
+MS_STEPS.push({t:'done',id:MS_ROOT.id});
+MS_MSGS.push({tag:'done',html:`<span class="tag done">SORTED ✓</span> Final: <strong>[1, 3, 5, 8, 10, 15, 16, 20, 24]</strong> — Time: O(n log n), Space: O(n)`});
+
+const MS_ST={},MS_DA={};
+let msHlCmp=null,msSi=-1;
+function msResetState(){MS_NODES.forEach(n=>{MS_ST[n.id]='idle';MS_DA[n.id]=[...n.orig];});msHlCmp=null;}
+msResetState();
+function msApply(s){
+  msHlCmp=null;
+  if(!s)return;
+  if(s.t==='activate'){MS_ST[s.id]='active';MS_DA[s.id]=[...s.arr];}
+  else if(s.t==='base'){MS_ST[s.id]='base';}
+  else if(s.t==='mstart'){MS_ST[s.id]='cmp';msHlCmp={lid:s.lid,rid:s.rid,a:s.sL[0],b:s.sR[0]};}
+  else if(s.t==='cmp'){MS_ST[s.id]='cmp';MS_DA[s.id]=s.partial;}
+  else if(s.t==='merged'){MS_ST[s.id]='merged';MS_DA[s.id]=[...s.arr];}
+  else if(s.t==='done'){MS_ST[s.id]='done';}
+}
+const MS_COL={
+  idle:  {fill:'#161b22',stroke:'#30363d',txt:'#484f58'},
+  active:{fill:'#1f3a6e',stroke:'#388bfd',txt:'#79c0ff'},
+  cmp:   {fill:'#3a2a0a',stroke:'#d29922',txt:'#e3b341'},
+  merged:{fill:'#0e2a1a',stroke:'#3fb950',txt:'#7ee787'},
+  base:  {fill:'#0e2a1a',stroke:'#3fb950',txt:'#7ee787'},
+  done:  {fill:'#0e2a1a',stroke:'#3fb950',txt:'#7ee787'},
+};
+function msPeers(d){return MS_NODES.filter(n=>n.depth===d);}
+function msNx(node){
+  const ps=msPeers(node.depth),idx=ps.indexOf(node),n=ps.length;
+  return 10+(CW-20)/n*idx+(CW-20)/n/2;
+}
+function msNy(d){return 14+d*((CH-30)/(MS_MAXD+1));}
+function msNH(){return Math.max(Math.floor((CH-30)/(MS_MAXD+1)*0.52),22);}
+
+function msDraw(){
+  CTX.clearRect(0,0,CW,CH);
+  const NH=msNH();
+  const fs=Math.max(NH*0.42,9);
+  MS_NODES.forEach(node=>{
+    node.children.forEach(ch=>{
+      CTX.beginPath();
+      const px=msNx(node),py=msNy(node.depth)+NH,cx=msNx(ch),cy=msNy(ch.depth);
+      CTX.moveTo(px,py);
+      CTX.bezierCurveTo(px,py+12,cx,cy-12,cx,cy);
+      CTX.strokeStyle=MS_ST[ch.id]==='idle'?'#21262d':'#2d3f5c';
+      CTX.lineWidth=1;CTX.stroke();
+    });
+  });
+  MS_NODES.forEach(node=>{
+    const x=msNx(node),y=msNy(node.depth),arr=MS_DA[node.id];
+    const st=MS_ST[node.id],c=MS_COL[st]||MS_COL.idle;
+    const cw2=Math.max(fs*1.5,16);
+    const bw=Math.max(arr.length*cw2+10,32);
+    rr(x-bw/2,y,bw,NH,5);
+    CTX.fillStyle=c.fill;CTX.fill();
+    CTX.strokeStyle=c.stroke;CTX.lineWidth=st==='idle'?0.8:1.6;CTX.stroke();
+    CTX.font=`600 ${fs}px monospace`;CTX.textAlign='center';CTX.textBaseline='middle';
+    const isHL=msHlCmp&&(node.id===msHlCmp.lid||node.id===msHlCmp.rid);
+    if(isHL){
+      arr.forEach((v,i)=>{
+        const cx2=(x-bw/2)+5+i*cw2+cw2/2;
+        if(i===0){
+          const hc=node.id===msHlCmp.lid?'#d29922':'#3fb950';
+          rr(cx2-cw2/2+1,y+2,cw2-2,NH-4,3);CTX.fillStyle=hc;CTX.fill();
+          CTX.fillStyle='#0d1117';
+        }else CTX.fillStyle=c.txt;
+        CTX.fillText(String(v),cx2,y+NH/2);
+      });
+    }else{CTX.fillStyle=c.txt;CTX.fillText(arr.join(','),x,y+NH/2);}
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  QUICK SORT ENGINE
+// ════════════════════════════════════════════════════
+const QS_ORIG=[7,16,10,5,9,2,15,7]; // from notes
+const QS_STEPS=[],QS_MSGS=[];
+
+// State for bar chart
+let qsArr=[...QS_ORIG];
+let qsSi=-1;
+let qsBarColors=[]; // per-element color key
+
+function qsGen(){
+  const work=[...QS_ORIG];
+  qsGenRec(work,0,work.length-1);
+  QS_STEPS.push({t:'done',arr:[...work]});
+  QS_MSGS.push({tag:'done',html:`<span class="tag done">SORTED ✓</span> Final: <strong>[${[...work].sort((a,b)=>a-b).join(', ')}]</strong> — Time: O(n log n) avg, O(n²) worst`});
+}
+function qsGenRec(arr,lo,hi){
+  if(lo>=hi)return;
+  const pivot=arr[hi];
+  QS_STEPS.push({t:'pivot',arr:[...arr],lo,hi,pivot,pivotIdx:hi});
+  QS_MSGS.push({tag:'pivot',html:`<span class="tag pivot">PIVOT</span> Choose last element <strong>${pivot}</strong> as pivot (index ${hi}). Will place all smaller values to its left.`});
+  let i=lo-1;
+  for(let j=lo;j<hi;j++){
+    QS_STEPS.push({t:'scan',arr:[...arr],lo,hi,i,j,pivot,pivotIdx:hi});
+    QS_MSGS.push({tag:'part',html:`<span class="tag part">SCAN</span> Compare <strong>array[${j}]=${arr[j]}</strong> with pivot <strong>${pivot}</strong> — ${arr[j]<=pivot?`${arr[j]} ≤ ${pivot}, swap into left partition`:`${arr[j]} > ${pivot}, leave in right partition`}`});
+    if(arr[j]<=pivot){
+      i++;
+      [arr[i],arr[j]]=[arr[j],arr[i]];
+      if(i!==j){
+        QS_STEPS.push({t:'swap',arr:[...arr],lo,hi,i,j,pivot,pivotIdx:hi});
+        QS_MSGS.push({tag:'swap',html:`<span class="tag swap">SWAP</span> Swap <strong>array[${i}]=${arr[i]}</strong> ↔ <strong>array[${j}]=${arr[j]}</strong> — smaller elements move left of pivot`});
+      }
+    }
+  }
+  [arr[i+1],arr[hi]]=[arr[hi],arr[i+1]];
+  const loc=i+1;
+  QS_STEPS.push({t:'placed',arr:[...arr],lo,hi,loc,pivot});
+  QS_MSGS.push({tag:'placed',html:`<span class="tag placed">PIVOT PLACED ✓</span> Pivot <strong>${pivot}</strong> is now at index <strong>${loc}</strong> — its final sorted position! Left: [${arr.slice(lo,loc).join(', ')||'–'}]  Right: [${arr.slice(loc+1,hi+1).join(', ')||'–'}]`});
+  qsGenRec(arr,lo,loc-1);
+  qsGenRec(arr,loc+1,hi);
+}
+qsGen();
+
+function qsApply(s){
+  if(!s)return;
+  qsArr=[...s.arr];
+}
+function qsGetColors(s){
+  const n=QS_ORIG.length;
+  const cols=Array(n).fill('idle');
+  if(!s)return cols;
+  if(s.t==='pivot'){
+    for(let i=s.lo;i<=s.hi;i++)cols[i]='active';
+    cols[s.pivotIdx]='pivot';
+  }else if(s.t==='scan'){
+    for(let i=s.lo;i<=s.hi;i++)cols[i]='active';
+    cols[s.pivotIdx]='pivot';
+    if(s.j<=s.hi)cols[s.j]='scan';
+    for(let i=s.lo;i<=s.i;i++)cols[i]='left';
+  }else if(s.t==='swap'){
+    for(let i=s.lo;i<=s.hi;i++)cols[i]='active';
+    cols[s.pivotIdx]='pivot';
+    cols[s.i]='swap';
+    cols[s.j]='swap';
+  }else if(s.t==='placed'){
+    for(let i=s.lo;i<=s.hi;i++)cols[i]='active';
+    cols[s.loc]='placed';
+  }else if(s.t==='done'){
+    for(let i=0;i<n;i++)cols[i]='placed';
+  }
+  return cols;
+}
+
+const QS_BAR_COL={
+  idle:   {fill:'#161b22',stroke:'#30363d',txt:'#484f58'},
+  active: {fill:'#1f3a6e',stroke:'#388bfd',txt:'#79c0ff'},
+  pivot:  {fill:'#3d1010',stroke:'#f85149',txt:'#ff7b72'},
+  scan:   {fill:'#3a2a0a',stroke:'#d29922',txt:'#e3b341'},
+  left:   {fill:'#0e1f3a',stroke:'#388bfd',txt:'#58a6ff'},
+  swap:   {fill:'#2a1040',stroke:'#8957e5',txt:'#d2a8ff'},
+  placed: {fill:'#0e2a1a',stroke:'#3fb950',txt:'#7ee787'},
+};
+
+function qsDraw(){
+  CTX.clearRect(0,0,CW,CH);
+  const n=qsArr.length;
+  const padX=18,padY=20;
+  const usableW=CW-padX*2;
+  const usableH=CH-padY*2-30;
+  const barW=Math.floor(usableW/n)-4;
+  const gap=Math.floor((usableW-barW*n)/(n+1));
+  const maxVal=Math.max(...QS_ORIG)+3;
+  const s=QS_STEPS[qsSi];
+  const cols=qsGetColors(s);
+
+  qsArr.forEach((v,i)=>{
+    const bh=Math.max(Math.round((v/maxVal)*usableH),6);
+    const x=padX+gap+i*(barW+gap);
+    const y=padY+usableH-bh;
+    const c=QS_BAR_COL[cols[i]]||QS_BAR_COL.idle;
+
+    // glow for pivot / swap
+    if(cols[i]==='pivot'||cols[i]==='swap'||cols[i]==='placed'){
+      CTX.save();CTX.globalAlpha=0.18;
+      rr(x-3,y-3,barW+6,bh+6,7);
+      CTX.fillStyle=c.stroke;CTX.fill();
+      CTX.restore();
+    }
+
+    rr(x,y,barW,bh,5);
+    CTX.fillStyle=c.fill;CTX.fill();
+    CTX.strokeStyle=c.stroke;CTX.lineWidth=1.5;CTX.stroke();
+
+    // value label
+    const fs=Math.max(Math.min(barW*0.55,14),9);
+    CTX.font=`700 ${fs}px monospace`;
+    CTX.textAlign='center';CTX.textBaseline='middle';
+    CTX.fillStyle=c.txt;
+    if(bh>fs+8)CTX.fillText(v,x+barW/2,y+bh/2);
+    else{CTX.fillStyle=c.txt;CTX.fillText(v,x+barW/2,y-fs/2-3);}
+
+    // index
+    CTX.font=`500 ${Math.max(fs-2,8)}px monospace`;
+    CTX.fillStyle='#484f58';
+    CTX.fillText(i,x+barW/2,padY+usableH+14);
+
+    // pivot label
+    if(cols[i]==='pivot'){
+      CTX.font=`700 ${Math.max(fs-1,9)}px monospace`;
+      CTX.fillStyle='#f85149';
+      CTX.fillText('P',x+barW/2,y-fs-6);
+    }
+    // placed star
+    if(cols[i]==='placed'&&s&&s.t!=='done'){
+      CTX.font=`${Math.max(fs,10)}px monospace`;
+      CTX.fillStyle='#3fb950';
+      CTX.fillText('✓',x+barW/2,y-fs-4);
+    }
+  });
+
+  // partition brackets
+  if(s&&(s.t==='pivot'||s.t==='scan'||s.t==='swap'||s.t==='placed')){
+    const lx=padX+gap+s.lo*(barW+gap);
+    const rx=padX+gap+s.hi*(barW+gap)+barW;
+    const by=padY+usableH+26;
+    CTX.strokeStyle='#388bfd';CTX.lineWidth=1.5;
+    CTX.beginPath();CTX.moveTo(lx,by-6);CTX.lineTo(lx,by);CTX.lineTo(rx,by);CTX.lineTo(rx,by-6);CTX.stroke();
+    const label=`lo=${s.lo}  hi=${s.hi}`;
+    CTX.font=`600 10px monospace`;CTX.textAlign='center';CTX.fillStyle='#388bfd';
+    CTX.fillText(label,(lx+rx)/2,by+12);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  UNIFIED CONTROLS
+// ════════════════════════════════════════════════════
+function getSteps(){return algo==='merge'?MS_STEPS:QS_STEPS;}
+function getMsgs(){return algo==='merge'?MS_MSGS:QS_MSGS;}
+function getSi(){return algo==='merge'?msSi:qsSi;}
+function setSi(v){if(algo==='merge')msSi=v;else qsSi=v;}
+
+function draw(){
+  if(algo==='merge')msDraw();
+  else qsDraw();
+}
+
+function applyStep(s){
+  if(algo==='merge')msApply(s);
+  else qsApply(s);
+}
+
+function updUI(){
+  const steps=getSteps(),si=getSi(),tot=steps.length;
+  const pct=tot>1?Math.max(0,(si/(tot-1))*100):0;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-thumb').style.left=pct+'%';
+  document.getElementById('stepTxt').textContent=si>=0?`${si+1}/${tot}`:`0/${tot}`;
+  document.getElementById('prevBtn').disabled=si<=0;
+  document.getElementById('nextBtn').disabled=si>=tot-1;
+  const msgs=getMsgs();
+  if(si>=0&&msgs[si]){
+    const m=msgs[si];
+    document.getElementById('explain').innerHTML=m.html;
+    const b=document.getElementById('phase-badge');
+    b.textContent=m.tag.toUpperCase();
+    const cols={
+      divide:['#79c0ff','#388bfd'],merge:['#7ee787','#3fb950'],
+      base:['#e3b341','#d29922'],done:['#7ee787','#3fb950'],
+      pivot:['#ff7b72','#f85149'],part:['#e3b341','#d29922'],
+      swap:['#d2a8ff','#8957e5'],placed:['#7ee787','#3fb950']
+    };
+    const col=cols[m.tag]||cols.divide;
+    b.style.color=col[0];b.style.borderColor=col[1];
+  }
+}
+
+function nextStep(){
+  const steps=getSteps(),si=getSi();
+  if(si<steps.length-1){
+    const nsi=si+1;setSi(nsi);
+    applyStep(steps[nsi]);draw();updUI();
+  }
+  if(getSi()>=getSteps().length-1)stopPlay();
+}
+function prevStep(){
+  const si=getSi();
+  if(si<=0)return;
+  const tgt=si-1;
+  if(algo==='merge'){msResetState();msSi=-1;for(let i=0;i<=tgt;i++){msSi=i;msApply(MS_STEPS[i]);}}
+  else{qsArr=[...QS_ORIG];qsSi=-1;for(let i=0;i<=tgt;i++){qsSi=i;qsApply(QS_STEPS[i]);}}
+  draw();updUI();
+}
+function stopPlay(){
+  clearInterval(timer);timer=null;playing=false;
+  document.getElementById('playBtn').textContent='▶ Play';
+  document.getElementById('playBtn').classList.add('primary');
+}
+function togglePlay(){
+  if(playing){stopPlay();return;}
+  if(getSi()>=getSteps().length-1)resetCurrent();
+  playing=true;
+  document.getElementById('playBtn').textContent='⏸ Pause';
+  timer=setInterval(nextStep,SPEEDS[spd]);
+}
+function setSpd(i){
+  spd=i;['sp0','sp1','sp2'].forEach((id,k)=>document.getElementById(id).classList.toggle('on',k===i));
+  if(playing){clearInterval(timer);timer=setInterval(nextStep,SPEEDS[spd]);}
+}
+function resetCurrent(){
+  if(algo==='merge'){msResetState();msSi=-1;}
+  else{qsArr=[...QS_ORIG];qsSi=-1;}
+  draw();
+  const b=document.getElementById('phase-badge');
+  b.textContent='READY';b.style.color='#79c0ff';b.style.borderColor='#30363d';
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('prog-thumb').style.left='0%';
+  document.getElementById('stepTxt').textContent=`0/${getSteps().length}`;
+  document.getElementById('prevBtn').disabled=true;
+  document.getElementById('nextBtn').disabled=false;
+  document.getElementById('playBtn').textContent='▶ Play';
+}
+function resetAll(){stopPlay();resetCurrent();}
+
+// ════════════════════════════════════════════════════
+//  TAB SWITCH
+// ════════════════════════════════════════════════════
+function switchAlgo(a){
+  stopPlay();
+  algo=a;
+  document.getElementById('tab-ms').classList.toggle('on',a==='merge');
+  document.getElementById('tab-qs').classList.toggle('on',a==='quick');
+  if(a==='merge'){
+    document.getElementById('hdr-title').textContent='Merge Sort — Tree Animation';
+    document.getElementById('hdr-sub').textContent='Array: [15, 5, 24, 8, 1, 3, 16, 10, 20]';
+    document.getElementById('legend').innerHTML=`
+      <div class="li"><div class="ld" style="background:#1f3a6e;border:1px solid #388bfd"></div>Dividing</div>
+      <div class="li"><div class="ld" style="background:#3a2a0a;border:1px solid #d29922"></div>Comparing</div>
+      <div class="li"><div class="ld" style="background:#0e2a1a;border:1px solid #3fb950"></div>Merged</div>
+      <div class="li"><div class="ld" style="background:#161b22;border:1px solid #30363d"></div>Waiting</div>`;
+    document.getElementById('explain').innerHTML='Press <strong>Play</strong> to animate — divide top-down, merge bottom-up.';
+  }else{
+    document.getElementById('hdr-title').textContent='Quick Sort — Bar Animation';
+    document.getElementById('hdr-sub').textContent='Array: [7, 16, 10, 5, 9, 2, 15, 7]';
+    document.getElementById('legend').innerHTML=`
+      <div class="li"><div class="ld" style="background:#3d1010;border:1px solid #f85149"></div>Pivot</div>
+      <div class="li"><div class="ld" style="background:#3a2a0a;border:1px solid #d29922"></div>Scanning</div>
+      <div class="li"><div class="ld" style="background:#2a1040;border:1px solid #8957e5"></div>Swapping</div>
+      <div class="li"><div class="ld" style="background:#1f3a6e;border:1px solid #388bfd"></div>Partition</div>
+      <div class="li"><div class="ld" style="background:#0e2a1a;border:1px solid #3fb950"></div>Placed ✓</div>`;
+    document.getElementById('explain').innerHTML='Press <strong>Play</strong> — last element is pivot. Elements ≤ pivot move left, &gt; pivot stay right.';
+  }
+  resetCurrent();
+}
+
+// Progress bar click
+document.getElementById('prog-wrap').addEventListener('click',function(e){
+  const r=this.getBoundingClientRect(),pct=(e.clientX-r.left)/r.width;
+  const tgt=Math.round(pct*(getSteps().length-1));
+  if(algo==='merge'){msResetState();msSi=-1;for(let i=0;i<=tgt;i++){msSi=i;msApply(MS_STEPS[i]);}}
+  else{qsArr=[...QS_ORIG];qsSi=-1;for(let i=0;i<=tgt;i++){qsSi=i;qsApply(QS_STEPS[i]);}}
+  draw();updUI();
+});
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'){e.preventDefault();togglePlay();}
+  else if(e.code==='ArrowRight')nextStep();
+  else if(e.code==='ArrowLeft')prevStep();
+});
+
+// Init
+switchAlgo('merge');
+resize();
+</script>
+</body>
+</html>
